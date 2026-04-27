@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Honeybee Daylight Simulation — 건축시스템설계 Workshop</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #ffffff;
+    --surface:   #f4f7f6;
+    --surface2:  #eaf1f0;
+    --border:    #d0dedd;
+    --accent:    #016F62;
+    --accent-dk: #015049;
+    --accent2:   #37506A;
+    --accent2-lt:#e8eef4;
+    --accent-lt: #e0f0ee;
+    --text:      #1a2a28;
+    --text-muted:#4a6460;
+    --text-dim:  #8aa8a4;
+    --chapter-w: 900px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 1.8;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    background: linear-gradient(135deg, #016F62 0%, #01584d 40%, #37506A 100%);
+    padding: 72px 24px 60px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -80px; left: 50%; transform: translateX(-50%);
+    width: 700px; height: 380px;
+    background: radial-gradient(ellipse, rgba(255,255,255,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: rgba(255,255,255,0.9);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    letter-spacing: 0.12em;
+    padding: 5px 16px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+  }
+  .hero h1 {
+    font-size: clamp(26px, 4.5vw, 44px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #fff;
+    margin-bottom: 12px;
+    line-height: 1.25;
+  }
+  .hero h1 span {
+    display: inline-block;
+    background: rgba(255,255,255,0.18);
+    border-radius: 6px;
+    padding: 0 10px;
+  }
+  .hero p {
+    color: rgba(255,255,255,0.78);
+    font-size: 16px;
+    max-width: 520px;
+    margin: 0 auto 32px;
+  }
+
+  /* ── TOC NAV ── */
+  .toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+  .toc a {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.25);
+    color: rgba(255,255,255,0.9);
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 5px 14px;
+    border-radius: 6px;
+    text-decoration: none;
+    transition: all 0.18s;
+  }
+  .toc a:hover {
+    background: rgba(255,255,255,0.28);
+    color: #fff;
+  }
+
+  /* ── LAYOUT ── */
+  main {
+    max-width: var(--chapter-w);
+    margin: 0 auto;
+    padding: 0 28px 100px;
+  }
+
+  /* ── CHAPTER ── */
+  .chapter {
+    margin-top: 70px;
+    padding-top: 70px;
+    border-top: 1.5px solid var(--border);
+  }
+  .chapter:first-child { border-top: none; margin-top: 56px; }
+
+  .chapter-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+    margin-bottom: 28px;
+  }
+  .chapter-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    background: var(--accent-lt);
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 11px;
+    white-space: nowrap;
+    margin-top: 5px;
+    font-weight: 600;
+  }
+  .chapter-header h2 {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+  .chapter-header h2 .sub {
+    color: var(--text-muted);
+    font-weight: 400;
+    font-size: 15px;
+    display: block;
+    margin-top: 4px;
+    letter-spacing: 0;
+  }
+
+  /* ── PROSE ── */
+  p {
+    color: var(--text);
+    font-size: 16px;
+    margin-bottom: 14px;
+    line-height: 1.85;
+  }
+  p:last-child { margin-bottom: 0; }
+  strong { color: var(--accent); font-weight: 700; }
+
+  /* ── IMAGES ── */
+  .img-block {
+    margin: 24px 0;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--surface);
+    box-shadow: 0 2px 12px rgba(1,111,98,0.06);
+  }
+  .img-block img {
+    width: 100%;
+    display: block;
+    transition: opacity 0.2s;
+  }
+  .img-block img:hover { opacity: 0.93; }
+  .img-caption {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 9px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--surface2);
+    border-top: 1px solid var(--border);
+  }
+
+  /* ── SECTION HEADING ── */
+  h3 {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--accent2);
+    margin: 32px 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  h3::before {
+    content: '';
+    display: inline-block;
+    width: 4px; height: 16px;
+    background: var(--accent);
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  /* ── TABLE ── */
+  .table-wrap { overflow-x: auto; margin: 16px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+  }
+  th {
+    background: var(--accent2);
+    color: #fff;
+    font-weight: 500;
+    padding: 10px 16px;
+    text-align: left;
+    border: 1px solid var(--border);
+    font-size: 14px;
+  }
+  td {
+    padding: 9px 16px;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 15px;
+  }
+  tr:nth-child(even) td { background: var(--surface); }
+
+  /* ── STEP CARDS ── */
+  .steps {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 18px 20px;
+    margin: 14px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .step {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    font-size: 15px;
+    line-height: 1.7;
+  }
+  .step-n {
+    background: var(--accent-lt);
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    min-width: 24px;
+    height: 24px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+    border: 1px solid rgba(1,111,98,0.2);
+  }
+
+  /* ── COMPONENT PILL ── */
+  .comp {
+    display: inline-block;
+    background: var(--accent-lt);
+    border: 1px solid rgba(1,111,98,0.25);
+    color: var(--accent-dk);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 2px 9px;
+    border-radius: 5px;
+    white-space: nowrap;
+    margin: 1px;
+    font-weight: 600;
+  }
+
+  /* ── CALLOUT ── */
+  .callout {
+    display: flex;
+    gap: 13px;
+    align-items: flex-start;
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin: 18px 0;
+    font-size: 15px;
+    line-height: 1.75;
+  }
+  .callout.info {
+    background: var(--accent-lt);
+    border: 1.5px solid rgba(1,111,98,0.25);
+    color: var(--text);
+  }
+  .callout.warn {
+    background: #fff8f0;
+    border: 1.5px solid #e8c080;
+    color: #6b4010;
+  }
+  .callout.tip {
+    background: var(--accent2-lt);
+    border: 1.5px solid rgba(55,80,106,0.25);
+    color: var(--text);
+  }
+  .callout-icon { font-size: 17px; flex-shrink: 0; margin-top: 1px; }
+
+  /* ── METRIC CARDS ── */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 12px;
+    margin: 18px 0;
+  }
+  .metric-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-top: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 15px 16px;
+  }
+  .metric-card .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    margin-bottom: 5px;
+    font-weight: 600;
+  }
+  .metric-card .name {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 5px;
+  }
+  .metric-card .desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  /* ── SIM TYPE CARDS ── */
+  .sim-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 12px;
+    margin: 22px 0;
+  }
+  .sim-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    transition: border-color 0.18s, box-shadow 0.18s;
+  }
+  .sim-card:hover {
+    border-color: var(--accent);
+    box-shadow: 0 4px 16px rgba(1,111,98,0.1);
+  }
+  .sim-card .sim-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-bottom: 7px;
+  }
+  .sim-card .sim-name {
+    font-weight: 700;
+    color: var(--accent2);
+    font-size: 15px;
+    margin-bottom: 7px;
+  }
+  .sim-card .sim-desc {
+    font-size: 13.5px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  /* ── ERROR BLOCK ── */
+  .error-card {
+    background: #fff8f5;
+    border: 1.5px solid #e8b090;
+    border-left: 4px solid #c0602a;
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin: 16px 0;
+  }
+  .error-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: #a04020;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .error-card p { color: #5a3018; font-size: 15px; margin: 0; line-height: 1.75; }
+
+  /* ── LINKS ── */
+  a { color: var(--accent); text-decoration: none; font-weight: 500; }
+  a:hover { text-decoration: underline; color: var(--accent-dk); }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    padding: 36px;
+    border-top: 1.5px solid var(--border);
+    color: var(--text-muted);
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--surface);
+  }
+  footer a { color: var(--accent2); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 600px) {
+    body { font-size: 15px; }
+    .chapter-header { flex-direction: column; gap: 8px; }
+    .sim-grid { grid-template-columns: 1fr; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">건축시스템설계 Workshop</div>
+  <h1>Honeybee <span>Daylight Simulation</span> 가이드</h1>
+  <p>Grasshopper + Honeybee를 활용한 5가지 Daylight Simulation 핵심 정리</p>
+  <nav class="toc">
+    <a href="#ch0">Intro</a>
+    <a href="#ch1">디자인</a>
+    <a href="#ch2">모델 준비</a>
+    <a href="#ch3">Daylight Factor</a>
+    <a href="#ch4">Point-in-Time</a>
+    <a href="#ch5">Annual Daylight</a>
+    <a href="#ch6">Annual Irradiance</a>
+    <a href="#ch7">Direct Sun Hours</a>
+
+    <a href="#ch8">결론</a>
+    <a href="#ch9">링크</a>
+  </nav>
+</div>
+
+<main>
+
+<!-- ═══ CH0 ═══ -->
+<section class="chapter" id="ch0">
+  <div class="chapter-header">
+    <span class="chapter-num">CH 00</span>
+    <h2>개요<span class="sub">Honeybee Daylight Simulation — Introduction</span></h2>
+  </div>
+
+  <p>Honeybee를 활용한 Daylight Simulation 전 과정 안내. HB 모델에 재료 광학 속성 설정 → 센서 그리드 생성 → 기상 데이터 불러오기 순으로 준비 후, 아래 5가지 시뮬레이션을 단계별로 실습.</p>
+
+  <div class="sim-grid">
+    <div class="sim-card"><div class="sim-num">01</div><div class="sim-name">Daylight Factor</div><div class="sim-desc">흐린 하늘 기준 최악 조건에서의 daylight 성능 평가</div></div>
+    <div class="sim-card"><div class="sim-num">02</div><div class="sim-name">Point-in-Time</div><div class="sim-desc">특정 날짜·시각의 irradiance 스냅샷</div></div>
+    <div class="sim-card"><div class="sim-num">03</div><div class="sim-name">Annual Daylight</div><div class="sim-desc">연간 DA·UDI 등 CBDM 기반 daylight 지표 산출</div></div>
+    <div class="sim-card"><div class="sim-num">04</div><div class="sim-name">Annual Irradiance</div><div class="sim-desc">연간 시간별 solar irradiance 누적치 계산</div></div>
+    <div class="sim-card"><div class="sim-num">05</div><div class="sim-name">Direct Sun Hours</div><div class="sim-desc">직달 sunlight이 닿는 연간 총 시간 산출</div></div>
+  </div>
+
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HBDaylightSimulation_Image_01new.jpg" alt="Overview possible daylight simulation results" loading="lazy">
+    <div class="img-caption">▸ 5가지 시뮬레이션 결과 예시</div>
+  </div>
+</section>
+
+<!-- ═══ CH1 ═══ -->
+<section class="chapter" id="ch1">
+  <div class="chapter-header">
+    <span class="chapter-num">CH 01</span>
+    <h2>예제 디자인<span class="sub">Design Overview</span></h2>
+  </div>
+
+  <p>튜토리얼에 사용하는 <strong>Shoebox 모델</strong>: 10m×10m 평면, 높이 3m, 2층 건물의 1층 아파트.</p>
+
+  <div class="steps">
+    <div class="step"><span class="step-n">▸</span><span>전면(도로 방향): 불투명 목재 도어 + 개폐 창문 (목재 수평 루버 차양)</span></div>
+    <div class="step"><span class="step-n">▸</span><span>좌·우측: 인접 세대 접경, 후면: 독립 노출</span></div>
+    <div class="step"><span class="step-n">▸</span><span>외벽: 밝은 회색 콘크리트 / 슬래브 하부(천장): 흰색 도장 / 바닥: 짙은 목재</span></div>
+    <div class="step"><span class="step-n">▸</span><span>내벽: 합판 + 흰색 도장</span></div>
+  </div>
+
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HBDaylightSimulation_Image_02.jpeg" alt="Shoebox geometry design overview" loading="lazy">
+    <div class="img-caption">▸ Shoebox 모델 디자인 개요</div>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ</span>
+    <span><strong>약어 정리</strong> — HB: Honeybee / LB: Ladybug / DF: Daylight Factor / CIE: 국제조명위원회 / CBDM: Climate-Based Daylight Modelling</span>
+  </div>
+</section>
+
+<!-- ═══ CH2 ═══ -->
+<section class="chapter" id="ch2">
+  <div class="chapter-header">
+    <span class="chapter-num">CH 02</span>
+    <h2>모델 준비<span class="sub">Model Preparation</span></h2>
+  </div>
+
+  <p>모든 시뮬레이션에 공통으로 필요한 3단계 준비: <strong>① 재료 광학 속성</strong> → <strong>② 센서 그리드</strong> → <strong>③ 기상 데이터</strong></p>
+
+  <h3>① 재료 광학 속성 (Radiance Modifier)</h3>
+  <p>각 재료마다 Radiance Modifier 생성 후 반사율(불투명) 또는 투과율(유리) 지정.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>구분</th><th>재료명</th><th>반사율 / 투과율</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>외벽</td><td>Light Grey concrete</td><td>0.35</td></tr>
+        <tr><td>내벽</td><td>White paint</td><td>0.50</td></tr>
+        <tr><td>천장</td><td>White paint</td><td>0.70</td></tr>
+        <tr><td>차양·도어</td><td>Light timber</td><td>0.35</td></tr>
+        <tr><td>바닥</td><td>Dark timber/carpet</td><td>0.20</td></tr>
+        <tr><td>창문 (투과율)</td><td>Single glazing</td><td>0.87</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ</span>
+    <span>내벽 반사율(0.50)은 가구·장식물을 감안한 보정값. 더 상세한 재료 반사율 데이터는 <a href="https://spectraldb.com" target="_blank">SpectralDB</a> 참고.</span>
+  </div>
+
+  <div class="steps">
+    <div class="step"><span class="step-n">1</span><span>유리 재료: <span class="comp">HB Glass Modifier</span> → name + 투과율(_trans) 지정</span></div>
+    <div class="step"><span class="step-n">2</span><span>불투명 재료: <span class="comp">HB Opaque Modifier</span> → name + 반사율(_reflect) 지정</span></div>
+    <div class="step"><span class="step-n">3</span><span>면 유형별 Modifier Subset 생성 (Exterior / Interior / Subface / Shade)</span></div>
+    <div class="step"><span class="step-n">4</span><span><span class="comp">HB ModifierSet</span>으로 Subset 통합 → HB Room의 _mod_set_ 에 연결</span></div>
+    <div class="step"><span class="step-n">5</span><span><span class="comp">HB Label Faces</span> + <span class="comp">HB Face Radiance Attributes</span>로 할당 결과 확인</span></div>
+  </div>
+
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HBDaylightSimulation_Image_03.jpg" alt="Material modifiers" loading="lazy">
+    <div class="img-caption">▸ 재료별 Modifier 카테고리</div>
+  </div>
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HBDaylightSimulation_Image_04.jpg" alt="Modifier Subsets" loading="lazy">
+    <div class="img-caption">▸ 면 유형별 Modifier Subset 연결</div>
+  </div>
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HBDaylightSimulation_Image_05.jpg" alt="Final Modifier Set" loading="lazy">
+    <div class="img-caption">▸ ModifierSet → HB Room 최종 할당</div>
+  </div>
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HBDaylightSimulation_Image_06.jpg" alt="Visualize attributes" loading="lazy">
+    <div class="img-caption">▸ 각 면의 재료 속성 시각화 확인</div>
+  </div>
+
+  <h3>② 센서 그리드 생성</h3>
+
+  <div class="steps">
+    <div class="step"><span class="step-n">1</span><span><span class="comp">HB Sensor Grid from Rooms</span> → 그리드 크기 <strong>0.5m</strong>, 바닥 기준 높이 <strong>0.75m</strong> (NEN 17037 업무 높이 기준)</span></div>
+    <div class="step"><span class="step-n">2</span><span><span class="comp">HB Assign Grids and Views</span> → 모델에 그리드 할당. 이후 모든 시뮬레이션은 이 컴포넌트의 model 출력 사용</span></div>
+  </div>
+
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HBDaylightSimulation_Image_07.jpg" alt="Sensor grid" loading="lazy">
+    <div class="img-caption">▸ 센서 그리드 → 모델 할당</div>
+  </div>
+
+  <h3>③ 기상 데이터 불러오기</h3>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ</span>
+    <span>Daylight Factor → 기상 데이터 불필요 / Point-in-Time → location만 필요 / Annual Daylight · Annual Irradiance · Direct Sun Hours → <strong>wea 객체</strong> 필요</span>
+  </div>
+
+  <div class="steps">
+    <div class="step"><span class="step-n">1</span><span><span class="comp">LB Download Weather</span> → EPW URL 입력 후 파일 다운로드</span></div>
+    <div class="step"><span class="step-n">2</span><span><span class="comp">LB Import Location</span> → location 추출</span></div>
+    <div class="step"><span class="step-n">3</span><span><span class="comp">HB Wea from EPW Weather</span> → epw_file를 wea 객체로 변환</span></div>
+  </div>
+
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HBDaylightSimulation_Image_08.jpg" alt="Weather data import" loading="lazy">
+    <div class="img-caption">▸ 기상 데이터 불러오기 흐름</div>
+  </div>
+</section>
+
+<!-- ═══ CH3 ═══ -->
+<section class="chapter" id="ch3">
+  <div class="chapter-header">
+    <span class="chapter-num">CH 03</span>
+    <h2>Daylight Factor Simulation<span class="sub">Daylight Factor (DF) — 최악 조건 기준 daylight 성능</span></h2>
+  </div>
+
+  <p><strong>Daylight Factor (DF)</strong> = 실내 조도 ÷ CIE Standard Overcast Sky 기준 외부 수평 조도 × 100(%). 위치·시간 무관, 기상 데이터 불필요.</p>
+
+  <h3>시뮬레이션 설정</h3>
+
+  <div class="steps">
+    <div class="step"><span class="step-n">1</span><span><span class="comp">HB Daylight Factor</span> → _model에 <strong>HB Assign Grids and Views</strong> 출력 연결 (HB Model 직접 연결 시 오류)</span></div>
+    <div class="step"><span class="step-n">2</span><span><span class="comp">HB Radiance Parameter</span>: recipe_type = <strong>0</strong>, detail_level = <strong>2</strong> (고정밀)</span></div>
+    <div class="step"><span class="step-n">3</span><span><span class="comp">False Start Toggle</span> → True 설정 후 시뮬레이션 실행</span></div>
+  </div>
+
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HBDaylightSimulation_Image_09.jpg" alt="Daylight Factor setup" loading="lazy">
+    <div class="img-caption">▸ DF 시뮬레이션 설정</div>
+  </div>
+
+  <h3>결과 시각화 — Spatial Heatmap</h3>
+
+  <div class="steps">
+    <div class="step"><span class="step-n">1</span><span><span class="comp">LB Spatial Heatmap</span>: _values ← DF results, _mesh ← HB Sensor Grid from Rooms</span></div>
+    <div class="step"><span class="step-n">2</span><span><span class="comp">LB Legend Parameters</span>로 범례 조정: 제목 "Daylight Factor", 단위 "%"</span></div>
+  </div>
+
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HBDaylightSimulation_Image_10.jpg" alt="DF Heatmap setup" loading="lazy">
+    <div class="img-caption">▸ DF 히트맵 설정</div>
+  </div>
+</section>
+
+<!-- ═══ CH4 ═══ -->
+<section class="chapter" id="ch4">
+  <div class="chapter-header">
+    <span class="chapter-num">CH 04</span>
+    <h2>Point-in-Time Simulation<span class="sub">특정 시각·날짜의 sunlight / irradiance 평가</span></h2>
+  </div>
+
+  <p>Daylight Factor가 흐린 하늘만 평가하는 것과 달리, <strong>직달 sunlight</strong> 평가. 차양 설계 검토 등 정성적 분석 목적에 적합. 절대값이 필요한 경우 연간 시뮬레이션 권장.</p>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <span>Sunlight = direct sunlight만 포함 / Daylight = direct sunlight + 산란 skylight 모두 포함</span>
+  </div>
+
+  <h3>대표 분석 시각</h3>
+
+  <div class="steps">
+    <div class="step"><span class="step-n">▸</span><span>12월 21일 (동지): 태양 고도 최저</span></div>
+    <div class="step"><span class="step-n">▸</span><span>3월 21일 / 9월 21일 (춘·추분): 주야 동일</span></div>
+    <div class="step"><span class="step-n">▸</span><span>6월 21일 (하지): 태양 고도 최고</span></div>
+    <div class="step"><span class="step-n">▸</span><span>각 날짜 9:00 / 12:00 / 15:00 — 연간 변화 파악을 위해 3시각 × 3일 실행 권장</span></div>
+  </div>
+
+  <h3>CIE 스카이 설정</h3>
+
+  <div class="steps">
+    <div class="step"><span class="step-n">1</span><span><span class="comp">HB CIE Standard Sky</span>: location 연결, sky_type = <strong>0</strong> (맑은 하늘 + direct sunlight)</span></div>
+    <div class="step"><span class="step-n">2</span><span>북향 벡터: <span class="comp">Unit Y</span> → north_ 연결</span></div>
+    <div class="step"><span class="step-n">3</span><span>Number Slider: month = 12, day = 21, hour = 12 설정 (min/max 범위 직접 지정 필요)</span></div>
+  </div>
+
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HBDaylightSimulation_Image_11.jpg" alt="CIE Sky" loading="lazy">
+    <div class="img-caption">▸ 특정 시각·날짜에 대한 CIE 스카이 설정</div>
+  </div>
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HbDaylightSimulation_Image_12.png" alt="Number Slider settings" loading="lazy">
+    <div class="img-caption">▸ Number Slider min/max 및 소수점 자리 설정 방법</div>
+  </div>
+
+  <h3>시뮬레이션 설정</h3>
+
+  <div class="steps">
+    <div class="step"><span class="step-n">1</span><span><span class="comp">HB Point-In-Time Grid-Based</span>: _model ← HB Assign Grids and Views, _sky 연결, metric = <strong>1</strong> (Irradiance)</span></div>
+    <div class="step"><span class="step-n">2</span><span><span class="comp">HB Radiance Parameter</span>: recipe_type = <strong>0</strong>, detail_level = <strong>2</strong></span></div>
+    <div class="step"><span class="step-n">3</span><span><span class="comp">False Start Toggle</span> → True</span></div>
+  </div>
+
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HBDaylightSimulation_Image_13.jpg" alt="Point-in-time setup" loading="lazy">
+    <div class="img-caption">▸ Point-in-Time 시뮬레이션 설정</div>
+  </div>
+
+  <h3>결과 시각화</h3>
+
+  <p>LB Spatial Heatmap 사용. 제목 "Point-in-time Irradiance", 단위 "W/m²".</p>
+
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HBDaylightSimulation_Image_14.jpg" alt="Irradiance Heatmap" loading="lazy">
+    <div class="img-caption">▸ Point-in-Time irradiance 히트맵 결과</div>
+  </div>
+</section>
+
+<!-- ═══ CH5 ═══ -->
+<section class="chapter" id="ch5">
+  <div class="chapter-header">
+    <span class="chapter-num">CH 05</span>
+    <h2>Annual Daylight Simulation<span class="sub">CBDM 기반 연간 daylight 지표 산출</span></h2>
+  </div>
+
+  <p>직달 sunlight + 산란 skylight를 포함한 <strong>CBDM (Climate-Based Daylight Modelling)</strong>. Daylight Coefficients 방법 기반.</p>
+
+  <div class="metrics">
+    <div class="metric-card">
+      <div class="label">DA</div>
+      <div class="name">Daylight Autonomy</div>
+      <div class="desc">연간 재실 시간 중 조도 기준 초과 비율 (%)</div>
+    </div>
+    <div class="metric-card">
+      <div class="label">sDA</div>
+      <div class="name">Spatial DA</div>
+      <div class="desc">DA 50% 이상 만족하는 센서 비율 (%)</div>
+    </div>
+    <div class="metric-card">
+      <div class="label">UDI</div>
+      <div class="name">Useful Daylight Illuminance</div>
+      <div class="desc">조도가 유효 범위 (100~3000 lx) 내인 시간 비율</div>
+    </div>
+    <div class="metric-card">
+      <div class="label">UDI_low</div>
+      <div class="name">하한 미달</div>
+      <div class="desc">100 lx 이하 시간 비율</div>
+    </div>
+    <div class="metric-card">
+      <div class="label">UDI_up</div>
+      <div class="name">상한 초과</div>
+      <div class="desc">3000 lx 초과 시간 비율</div>
+    </div>
+  </div>
+
+  <h3>시뮬레이션 설정</h3>
+
+  <div class="steps">
+    <div class="step"><span class="step-n">1</span><span><span class="comp">HB Annual Daylight</span>: _wea ← HB Wea from EPW, _model ← HB Assign Grids and Views</span></div>
+    <div class="step"><span class="step-n">2</span><span>북향 벡터: <span class="comp">Unit Y</span> → north_ 연결</span></div>
+    <div class="step"><span class="step-n">3</span><span><span class="comp">HB Radiance Parameter</span>: recipe_type = <strong>2</strong>, detail_level = <strong>2</strong></span></div>
+    <div class="step"><span class="step-n">4</span><span><span class="comp">False Start Toggle</span> → True (기본값: DA 300 lx / UDI 100~3000 lx)</span></div>
+  </div>
+
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HBDaylightSimulation_Image_15.jpg" alt="Annual Daylight setup" loading="lazy">
+    <div class="img-caption">▸ Annual Daylight 시뮬레이션 설정</div>
+  </div>
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HbDaylightSimulation_Image_16.png" alt="Default values" loading="lazy">
+    <div class="img-caption">▸ 컴포넌트 마우스 오버 시 기본값 확인 가능</div>
+  </div>
+
+  <h3>Spatial Daylight Autonomy (sDA) 계산</h3>
+
+  <div class="steps">
+    <div class="step"><span class="step-n">1</span><span><span class="comp">HB Spatial Daylight Autonomy</span>: _DA ← HB Annual Daylight의 DA 출력, mesh_ 연결</span></div>
+    <div class="step"><span class="step-n">2</span><span>target_DA 기본값 = 50% (변경 가능)</span></div>
+  </div>
+
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/Calculating-the-Spatial-Daylight-Autonomy.jpg" alt="sDA calculation" loading="lazy">
+    <div class="img-caption">▸ Spatial Daylight Autonomy 계산</div>
+  </div>
+
+  <h3>결과 시각화</h3>
+
+  <p>DA·UDI 히트맵: 범례 min=0, max=100 설정. sDA 히트맵: <strong>pass_fail 출력</strong>을 _values에 연결 (min=0, max=1).</p>
+
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HBDaylightSimulation_Image_17.jpg" alt="DA Heatmap" loading="lazy">
+    <div class="img-caption">▸ DA 히트맵 생성</div>
+  </div>
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HBDaylightSimulation_Image_18.jpg" alt="UDI Heatmaps" loading="lazy">
+    <div class="img-caption">▸ UDI 히트맵 (adequate / low / up)</div>
+  </div>
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HBDaylightSimulation_Image_19.jpg" alt="sDA Heatmap" loading="lazy">
+    <div class="img-caption">▸ sDA 히트맵 — pass=1 / fail=0</div>
+  </div>
+</section>
+
+<!-- ═══ CH6 ═══ -->
+<section class="chapter" id="ch6">
+  <div class="chapter-header">
+    <span class="chapter-num">CH 06</span>
+    <h2>Annual Irradiance Simulation<span class="sub">외피·센서별 연간 solar irradiance 누적치 산출</span></h2>
+  </div>
+
+  <p>각 센서의 시간별 solar irradiance 시뮬레이션. 외피(창호·파사드·PV 패널) 분석에 주로 활용. <strong>HB Annual Irradiance</strong> 사용 (HB Cumulative Radiation보다 정확도 높음).</p>
+
+  <h3>시뮬레이션 설정</h3>
+
+  <div class="steps">
+    <div class="step"><span class="step-n">1</span><span><span class="comp">HB Annual Irradiance</span>: _wea ← wea, _model ← HB Assign Grids and Views</span></div>
+    <div class="step"><span class="step-n">2</span><span>북향 벡터: <span class="comp">Unit Y</span> → north_ 연결</span></div>
+    <div class="step"><span class="step-n">3</span><span><span class="comp">HB Radiance Parameter</span>: recipe_type = <strong>2</strong>, detail_level = <strong>2</strong></span></div>
+    <div class="step"><span class="step-n">4</span><span><span class="comp">False Start Toggle</span> → True</span></div>
+  </div>
+
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HBDaylightSimulation_Image_20.jpg" alt="Annual Irradiance setup" loading="lazy">
+    <div class="img-caption">▸ Annual Irradiance 시뮬레이션 설정</div>
+  </div>
+
+  <h3>결과 시각화</h3>
+
+  <p>제목 "Cumulative radiation", 단위 "kWh/m²". 결과값이 퍼센트가 아니므로 범례 max값은 비워 두기 (자동 설정).</p>
+
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HBDaylightSimulation_Image_21.jpg" alt="Annual Irradiance Heatmaps" loading="lazy">
+    <div class="img-caption">▸ Annual Irradiance (cumulative radiation) 히트맵 결과</div>
+  </div>
+</section>
+
+<!-- ═══ CH7 ═══ -->
+<section class="chapter" id="ch7">
+  <div class="chapter-header">
+    <span class="chapter-num">CH 07</span>
+    <h2>Direct Sun Hours Simulation<span class="sub">센서별 연간 direct sunlight 수조 시간 산출</span></h2>
+  </div>
+
+  <p>각 센서 격자에 direct sunlight이 도달하는 <strong>연간 총 시간(hr)</strong> 계산.</p>
+
+  <h3>시뮬레이션 설정</h3>
+
+  <div class="steps">
+    <div class="step"><span class="step-n">1</span><span><span class="comp">HB Direct Sun Hours</span>: _wea ← wea, _model ← HB Assign Grids and Views</span></div>
+    <div class="step"><span class="step-n">2</span><span>북향 벡터: <span class="comp">Unit Y</span> → north_ 연결</span></div>
+    <div class="step"><span class="step-n">3</span><span><span class="comp">False Start Toggle</span> → True (별도 Radiance Parameter 불필요)</span></div>
+  </div>
+
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HBDaylightSimulation_Image_22.jpg" alt="Direct Sun Hours setup" loading="lazy">
+    <div class="img-caption">▸ Direct Sun Hours 시뮬레이션 설정</div>
+  </div>
+
+  <h3>결과 시각화</h3>
+
+  <p>제목 "Direct sun hours", 단위 "hours". 범례 max값은 비워 두기 (자동 설정).</p>
+
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HBDaylightSimulation_Image_23.jpg" alt="Direct Sun Hours Heatmaps" loading="lazy">
+    <div class="img-caption">▸ Direct Sun Hours 히트맵 결과</div>
+  </div>
+</section>
+
+<!-- ═══ CH9 ═══ -->
+<section class="chapter" id="ch8">
+  <div class="chapter-header">
+    <span class="chapter-num">CH 08</span>
+    <h2>마무리<span class="sub">Conclusion</span></h2>
+  </div>
+
+  <p>이 튜토리얼 완료 후 수행 가능한 항목:</p>
+
+  <div class="steps">
+    <div class="step"><span class="step-n">✓</span><span>재료 광학 속성(반사율·투과율) 지정 및 HB 모델 할당</span></div>
+    <div class="step"><span class="step-n">✓</span><span>센서 그리드 생성 및 기상 데이터 불러오기</span></div>
+    <div class="step"><span class="step-n">✓</span><span>DF · Point-in-Time · Annual Daylight · Annual Irradiance · Direct Sun Hours 5종 시뮬레이션 실행</span></div>
+    <div class="step"><span class="step-n">✓</span><span>Spatial Heatmap으로 결과 시각화 및 기준값 비교</span></div>
+  </div>
+
+  <div class="img-block">
+    <img src="https://digipedia.tudelft.nl/app/uploads/2024/07/HBDaylightSimulation_Image_26.jpg" alt="Final GH script" loading="lazy">
+    <div class="img-caption">▸ 5가지 시뮬레이션 전체 포함 최종 GH 스크립트</div>
+  </div>
+</section>
+
+<!-- ═══ CH10 ═══ -->
+<section class="chapter" id="ch9">
+  <div class="chapter-header">
+    <span class="chapter-num">CH 09</span>
+    <h2>유용한 링크<span class="sub">Useful Links</span></h2>
+  </div>
+
+  <h3>연관 튜토리얼</h3>
+  <div class="steps">
+    <div class="step"><span class="step-n">▸</span><span><a href="https://digipedia.tudelft.nl/tutorial/hb-room-parametric-set-up/" target="_blank">HB Room Parametric Set-up</a> — 이 튜토리얼의 전제 조건인 HB 모델 설정</span></div>
+    <div class="step"><span class="step-n">▸</span><span><a href="https://digipedia.tudelft.nl/tutorial/ladybug-import-weather-files/" target="_blank">Ladybug Import Weather Files</a> — EPW 기상 데이터 불러오기</span></div>
+    <div class="step"><span class="step-n">▸</span><span><a href="http://wiki.bk.tudelft.nl/toi-pedia/Honeybee_Tutorial_3:_Energy_Analysis_with_Open_Studio" target="_blank">Honeybee Energy Simulation</a> — 다음 단계: 에너지 해석</span></div>
+  </div>
+
+  <h3>외부 리소스</h3>
+  <div class="steps">
+    <div class="step"><span class="step-n">▸</span><span><a href="https://io.linkarkitektur.com/en/news/daylight-simulation-script-runthrough" target="_blank">Daylight simulation script runthrough</a> — Mathias Sønderskov 작성</span></div>
+    <div class="step"><span class="step-n">▸</span><span><a href="https://hydrashare.github.io/hydra/" target="_blank">Hydra</a> — GH 예제 레포지토리</span></div>
+    <div class="step"><span class="step-n">▸</span><span><a href="https://discourse.ladybug.tools/tag/daylight" target="_blank">Ladybug 포럼</a> — Daylight 분야 Q&A</span></div>
+    <div class="step"><span class="step-n">▸</span><span><a href="https://github.com/LBNL-ETA/Radiance/releases" target="_blank">Radiance for Ladybug</a> — GitHub 수동 설치 파일</span></div>
+    <div class="step"><span class="step-n">▸</span><span><a href="https://spectraldb.com" target="_blank">SpectralDB</a> — 재료별 반사율 데이터베이스</span></div>
+    <div class="step"><span class="step-n">▸</span><span><a href="https://www.nlited.eu/eplatform/" target="_blank">NLITED Educational Platform</a> — Daylight 교육 플랫폼</span></div>
+    <div class="step"><span class="step-n">▸</span><span><a href="https://www.radiance-online.org/community/workshops" target="_blank">Radiance Workshops</a> — 연간 워크샵 발표 자료 모음</span></div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  원본: <a href="https://digipedia.tudelft.nl/tutorial/honeybee-daylight-simulation/" target="_blank">digipedia.tudelft.nl</a> · TU Delft DigiPedia · MIT Licence &nbsp;|&nbsp; 건축시스템설계 Workshop
+</footer>
+
+</body>
+</html>
